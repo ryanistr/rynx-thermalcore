@@ -5,7 +5,9 @@ fn main() {
     #[cfg(feature = "simulator")]
     {
         let args: Vec<String> = std::env::args().collect();
-        if args.len() > 1 && args[1] == "--simulate" {
+        if rynx_thermalcore::android_ffi::debug_enabled()
+            && args.len() > 1 && args[1] == "--simulate"
+        {
             if args.len() < 3 {
                 eprintln!("Usage: {} --simulate <trace_file.json>", args[0]);
                 std::process::exit(1);

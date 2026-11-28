@@ -79,7 +79,9 @@ pub fn get_data_path() -> PathBuf {
             if legacy_dat.exists() {
                 match fs::copy(&legacy_dat, &new_dat) {
                     Ok(_) => {
-                        eprintln!("Migrated learning data from {}", legacy);
+                        if crate::android_ffi::debug_enabled() {
+                            eprintln!("Migrated learning data from {}", legacy);
+                        }
                         break;
                     }
                     Err(e) => {

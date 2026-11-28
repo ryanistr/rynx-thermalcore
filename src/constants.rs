@@ -45,9 +45,6 @@ pub const SAVE_INTERVAL_SECS: u64 = 600;
 pub const SMOOTHING_ALPHA: f32 = 0.3;
 
 pub const SYS_PROP_PATH: &str = "persist.sys.rynx.thermal_path";
-pub const PROP_LEARNING_ENABLED: &str = "persist.sys.rynx.learning_enabled";
-pub const PROP_THRESHOLD_FLOOR: &str = "persist.sys.rynx.threshold_floor";
-pub const PROP_AUDIT_LOGS_ENABLED: &str = "persist.sys.rynx.thermal-auditlogs";
 pub const PROP_GRADIENT_ALERT_THRESHOLD: &str = "persist.sys.rynx.thermalcore.gradient_alert";
 
 pub const COMFORT_MAX: i32 = 380;

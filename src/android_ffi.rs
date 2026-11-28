@@ -1,6 +1,8 @@
 use std::ffi::{ CString, CStr };
 use std::os::raw::{ c_char, c_int, c_uchar };
-use super::constants::PROP_AUDIT_LOGS_ENABLED;
+
+const PROP_VENDOR_DEBUG: &str = "persist.vendor.rianixia.debug";
+const PROP_DEBUG: &str = "persist.sys.rianixia.debug";
 
 // ============================================================================
 // FFI BINDINGS - Android System Properties and Logging
@@ -25,48 +27,51 @@ unsafe extern "C" {
 // LOGGING UTILITIES
 // ============================================================================
 
+/// Shared rianixia debug gate. Vendor alias is checked first and wins.
+pub fn debug_enabled() -> bool {
+    Logger::read_property(PROP_VENDOR_DEBUG)
+        .or_else(|| Logger::read_property(PROP_DEBUG))
+        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+}
+
 pub struct Logger {
     pub tag: CString,
     pub debug_enabled: bool,
-    pub audit_logs_enabled: bool,
 }
 
 impl Logger {
     pub fn new() -> Self {
         let tag = CString::new("RynxThermalCore").unwrap();
-        let debug_enabled = Self::check_bool_property(
-            "persist.sys.rynx.thermalcore-debug",
-            false
-        );
-        let audit_logs_enabled = Self::check_bool_property(PROP_AUDIT_LOGS_ENABLED, false);
-        Logger { tag, debug_enabled, audit_logs_enabled }
+        let debug_enabled = debug_enabled();
+        Logger { tag, debug_enabled }
     }
 
     pub fn check_bool_property(prop_name_str: &str, default: bool) -> bool {
+        match Self::read_property(prop_name_str) {
+            Some(v) if v.eq_ignore_ascii_case("true") || v == "1" => true,
+            Some(v) if v.eq_ignore_ascii_case("false") || v == "0" => false,
+            _ => default,
+        }
+    }
+
+    fn read_property(prop_name_str: &str) -> Option<String> {
         let prop_name = CString::new(prop_name_str).unwrap();
         let mut value = [0u8; 92];
-
         unsafe {
             let result = __system_property_get(
                 prop_name.as_ptr() as *const c_uchar,
                 value.as_mut_ptr() as *mut c_uchar
             );
-
             if result > 0 {
-                let val_str = CStr::from_ptr(value.as_ptr() as *const c_char).to_string_lossy();
-                if val_str == "true" {
-                    return true;
-                }
-                if val_str == "false" {
-                    return false;
-                }
+                return Some(CStr::from_ptr(value.as_ptr() as *const c_char)
+                    .to_string_lossy().trim().to_string());
             }
         }
-        default
+        None
     }
 
     pub fn log(&self, level: c_int, msg: &str) {
-        if !self.debug_enabled && level == ANDROID_LOG_DEBUG {
+        if !self.debug_enabled && (level == ANDROID_LOG_DEBUG || level == ANDROID_LOG_INFO) {
             return;
         }
 

@@ -113,7 +113,7 @@ The predictor is a *guard rail*, not the steering wheel. The PID does the heavy 
 
 ---
 
-## System properties (all under `persist.sys.rynx.*`)
+## System properties (all under `persist.sys.rynx.*` except the shared debug gate)
 
 | Property | Default | Purpose |
 |----------|---------|---------|
@@ -121,10 +121,19 @@ The predictor is a *guard rail*, not the steering wheel. The PID does the heavy 
 | `thermal_path` | `/sys/class/power_supply/battery/temp` | Battery temperature node (inotify source) |
 | `actuator` | *(auto)* | `dvfsrc` \| `soft` \| empty = auto-detect |
 | `thermalcore.gradient_alert` | `250` (25.0 °C) | SoC-vs-battery gradient runaway alert threshold |
-| `thermal-auditlogs` | `false` | Enable audit log lines |
-| `thermalcore-debug` | `false` | Enable `debug`-level logcat output |
+| (none) | `false` | Debug logcat output and `--simulate` are controlled by the shared gate below |
 
-**Clean break** — the old `persist.sys.rianixia.*` props are no longer read. On first run, if the new data dir is empty but a legacy `learning.dat` exists in the old paths, it's copied over once (postcard can't read bincode, so gains reset but the file is preserved).
+Debug logs are quiet by default. Enable them with:
+
+```bash
+adb shell setprop persist.sys.rianixia.debug 1
+```
+
+The vendor alias `persist.vendor.rianixia.debug` is checked first and wins when set;
+`0`, `false`, and unset mean off. The old `thermalcore-debug` and `thermal-auditlogs`
+props are no longer read, and the `--simulate` argument is ignored unless the gate is on.
+
+**Clean break** — the other old `persist.sys.rianixia.*` config props are no longer read. On first run, if the new data dir is empty but a legacy `learning.dat` exists in the old paths, it's copied over once (postcard can't read bincode, so gains reset but the file is preserved).
 
 ---
 
